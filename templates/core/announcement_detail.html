@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ announcement.title }}{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="mb-6 flex items-center gap-3">
+        <a href="javascript:history.back()" class="text-[var(--color-content-secondary)] hover:text-[var(--color-primary)] transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        </a>
+        <span class="text-sm font-bold text-[var(--color-content-muted)] uppercase tracking-widest">Sistem Duyurusu</span>
+    </div>
+
+    <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-2xl shadow-xl overflow-hidden">
+        <!-- Başlık Bölümü -->
+        <div class="p-8 md:p-12 border-b border-[var(--color-border)] bg-gradient-to-br from-[var(--color-surface)] to-[var(--color-surface-hover)]">
+            <h1 class="text-3xl md:text-4xl font-extrabold text-[var(--color-content)] leading-tight mb-4">{{ announcement.title }}</h1>
+            <div class="flex items-center gap-4 text-[var(--color-content-secondary)]">
+                <div class="flex items-center gap-2 bg-[var(--color-primary)]/10 text-[var(--color-primary)] px-3 py-1 rounded-full text-xs font-bold">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    {{ announcement.created_at|date:"d F Y" }}
+                </div>
+                <div class="text-xs font-medium italic">Yönetim tarafından yayınlandı</div>
+            </div>
+        </div>
+
+        <!-- İçerik Bölümü -->
+        <div class="p-8 md:p-12 prose dark:prose-invert max-w-none text-[var(--color-content)] leading-relaxed announcement-body">
+            {{ announcement.content|safe }}
+        </div>
+
+        <!-- Alt Bölüm: Aksiyon Butonları -->
+        <div class="p-8 bg-surface-hover/50 border-t border-[var(--color-border)] flex flex-wrap justify-center gap-4">
+            {% if not was_already_read %}
+                <!-- İlk okuma: Sadece Okundu İşaretle -->
+                <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-2 bg-[var(--color-primary)] text-white px-8 py-3 rounded-2xl font-black text-sm hover:scale-105 hover:shadow-lg hover:shadow-primary/20 transition-all active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg>
+                    OKUNDU OLARAK İŞARETLE VE DÖN
+                </a>
+            {% else %}
+                <!-- Zaten okunmuş: Anasayfa ve Okunmadı İşaretle -->
+                <a href="{% url 'dashboard' %}" class="inline-flex items-center gap-2 bg-surface border border-custom text-content-secondary px-8 py-3 rounded-2xl font-black text-sm hover:bg-surface-hover transition-all active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    ANASAYFA
+                </a>
+                <a href="{% url 'announcement_mark_unread' announcement.pk %}" class="inline-flex items-center gap-2 bg-danger/10 text-danger border border-danger/20 px-8 py-3 rounded-2xl font-black text-sm hover:bg-danger hover:text-white transition-all active:scale-95">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+                    OKUNMADI OLARAK İŞARETLE
+                </a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Rich Text (Quill) İçerik Düzenlemeleri */
+    .announcement-body h1 { font-size: 2rem; font-weight: 800; margin-bottom: 1.5rem; }
+    .announcement-body h2 { font-size: 1.5rem; font-weight: 700; margin-top: 2rem; margin-bottom: 1rem; }
+    .announcement-body p { margin-bottom: 1.25rem; font-size: 1.125rem; }
+    .announcement-body ul { list-style-type: disc; margin-left: 1.5rem; margin-bottom: 1.25rem; }
+    .announcement-body ol { list-style-type: decimal; margin-left: 1.5rem; margin-bottom: 1.25rem; }
+    .announcement-body strong { font-weight: 700; color: var(--color-primary); }
+    .announcement-body a { color: var(--color-info); text-decoration: underline; }
+    .announcement-body blockquote { border-left: 4px solid var(--color-border); padding-left: 1rem; italic: true; color: var(--color-content-secondary); }
+</style>
+{% endblock %}

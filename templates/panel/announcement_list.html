@@ -1,0 +1,62 @@
+{% extends 'base.html' %}
+
+{% block title %}Duyuru Yönetimi{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+        <a href="{% url 'panel_dashboard' %}" class="text-[var(--color-content-secondary)] hover:text-[var(--color-primary)] transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        </a>
+        <h1 class="text-2xl font-bold text-[var(--color-content)]">Duyuru Yönetimi</h1>
+    </div>
+    <a href="{% url 'panel_announcement_create' %}" class="bg-[var(--color-primary)] text-white px-4 py-2 rounded-md font-semibold text-sm hover:opacity-90 flex items-center gap-2 transition-opacity shadow-sm">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+        Duyuru Gönder
+    </a>
+</div>
+
+<div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg shadow-sm overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead>
+                <tr class="bg-[var(--color-surface-hover)] border-b border-[var(--color-border)]">
+                    <th class="px-6 py-4 text-sm font-semibold text-[var(--color-content-secondary)]">Başlık</th>
+                    <th class="px-6 py-4 text-sm font-semibold text-[var(--color-content-secondary)]">Tarih</th>
+                    <th class="px-6 py-4 text-sm font-semibold text-[var(--color-content-secondary)] text-center">Durum</th>
+                    <th class="px-6 py-4 text-sm font-semibold text-[var(--color-content-secondary)] text-right">İşlemler</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-[var(--color-border)]">
+                {% for a in announcements %}
+                <tr class="hover:bg-[var(--color-surface-hover)] transition-colors">
+                    <td class="px-6 py-4 text-[var(--color-content)] font-medium">{{ a.title }}</td>
+                    <td class="px-6 py-4 text-[var(--color-content-secondary)] text-sm">{{ a.created_at|date:"d M Y H:i" }}</td>
+                    <td class="px-6 py-4 text-center">
+                        {% if a.is_active %}
+                        <span class="px-2 py-1 text-xs rounded bg-[var(--color-success)] text-white">Yayında</span>
+                        {% else %}
+                        <span class="px-2 py-1 text-xs rounded bg-[var(--color-border)] text-[var(--color-content-secondary)]">Pasif</span>
+                        {% endif %}
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="flex justify-end gap-3">
+                            <a href="{% url 'announcement_detail' a.pk %}" target="_blank" class="text-[var(--color-info)] hover:opacity-70 transition-opacity" title="Önizle">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                            </a>
+                            <a href="{% url 'panel_announcement_delete' a.pk %}" class="text-[var(--color-danger)] hover:opacity-70 transition-opacity" title="Sil">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </a>
+                        </div>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="p-6 text-center text-[var(--color-content-muted)] italic">Henüz gönderilmiş bir duyuru bulunmuyor.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

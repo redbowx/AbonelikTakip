@@ -1,0 +1,1320 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Abonelik Takip{% endblock %}
+
+{% block content %}
+<!-- Başlık ve Bütçe Butonu -->
+<div class="mb-10 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+    <div>
+        <h1 class="text-4xl font-black tracking-tighter">Hoş Geldin, {{ user.username }}</h1>
+        <p class="text-content-secondary font-medium">Aboneliklerin ve bütçen tek bir ekranda.</p>
+    </div>
+    
+    <div class="flex items-center gap-3">
+        <button onclick="toggleBudgetModal()" class="bg-surface border-2 border-custom text-content px-6 py-3 rounded-2xl font-black text-sm hover:border-primary transition-all flex items-center gap-3 shadow-lg active:scale-95">
+            <div class="p-2 bg-primary/10 rounded-xl text-primary">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            BÜTÇE HEDEFİ
+        </button>
+
+        <div class="flex items-center gap-2 relative">
+            {% if user.is_superuser or perms.panel.can_edit_dashboard %}
+            <button id="btn-remove-all" onclick="removeAllCards(event)" class="hidden bg-surface border-2 border-danger/50 text-danger px-4 py-3 rounded-2xl font-black text-sm hover:border-danger transition-all flex items-center gap-2 shadow-lg active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                TÜMÜNÜ KALDIR
+            </button>
+
+            <button id="btn-add-card" onclick="toggleAddMenu(event)" class="hidden bg-surface border-2 border-success/50 text-success px-4 py-3 rounded-2xl font-black text-sm hover:border-success transition-all flex items-center gap-2 shadow-lg active:scale-95">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg>
+                EKLE
+            </button>
+            
+            <div id="add-card-menu" class="absolute top-full right-0 mt-3 w-[450px] bg-surface border-2 border-custom rounded-[2rem] shadow-2xl p-6 hidden z-[110] flex flex-col gap-5">
+                <div class="border-b border-custom pb-3 flex justify-between items-center">
+                    <div class="flex items-center gap-2">
+                        <div class="w-1.5 h-4 bg-primary rounded-full"></div>
+                        <p class="text-[11px] font-black text-content uppercase tracking-widest">Pano Kartlarını Özelleştir</p>
+                    </div>
+                    <span id="selection-count" class="text-[10px] font-black bg-primary text-white px-2.5 py-0.5 rounded-lg hidden animate-bounce">0</span>
+                </div>
+                <div id="removed-cards-list" class="grid grid-cols-2 gap-3 max-h-[400px] overflow-y-auto pr-1">
+                    <!-- Dinamik olarak 2 sütun (4 satır) dolacak -->
+                </div>
+                <div class="flex justify-between items-center pt-4 border-t border-custom">
+                    <button id="btn-select-all" onclick="selectAllCards(event)" class="text-content-secondary hover:text-primary transition-all font-black text-[10px] uppercase tracking-widest px-2">
+                        TÜMÜNÜ SEÇ
+                    </button>
+                    <div class="flex gap-3">
+                        <button onclick="document.getElementById('add-card-menu').classList.add('hidden')" class="px-4 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest hover:bg-black/10 transition-all text-content-secondary">VAZGEÇ</button>
+                        <button onclick="confirmAddCards()" id="btn-confirm-add" class="bg-success text-white px-6 py-2.5 rounded-xl font-black text-[10px] uppercase tracking-widest hover:scale-105 active:scale-95 transition-all shadow-lg shadow-success/20 opacity-50 cursor-not-allowed" disabled>
+                            KARTLARI EKLE
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <button id="btn-cancel-edit" onclick="cancelEditMode()" class="hidden bg-surface border-2 border-custom text-content-secondary px-6 py-3 rounded-2xl font-black text-sm hover:border-danger hover:text-danger transition-all active:scale-95 shadow-lg">
+                    VAZGEÇ
+                </button>
+
+                <button id="btn-edit-mode" onclick="toggleEditMode()" class="bg-surface border-2 border-custom text-content px-6 py-3 rounded-2xl font-black text-sm hover:border-primary transition-all flex items-center gap-3 shadow-lg active:scale-95">
+                    <div class="p-2 bg-primary/10 rounded-xl text-primary">
+                        <svg id="edit-icon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 3v18M3 12h18m-3-3l3 3-3 3M6 9L3 12l3 3M9 6l3-3 3 3m-6 12l3 3 3-3"></path>
+                        </svg>
+                    </div>
+                    <span id="edit-text">DÜZENLE</span>
+                </button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Özet Kartları -->
+<div id="summary-cards-grid" class="flex flex-wrap gap-6 mb-10">
+    <div id="card-monthly" class="dashboard-card-transition flex-1 min-w-[280px] bg-surface border border-custom rounded-3xl p-6 shadow-sm relative group">
+        <button onclick="removeCard('card-monthly')" class="edit-controls hidden absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+        </button>
+        <p class="text-[10px] font-black text-content-secondary uppercase tracking-[0.2em] mb-2">Aylık Gider</p>
+        <p id="total_monthly_display" class="text-2xl font-black text-danger">{{ total_monthly }}₺</p>
+    </div>
+    
+    <div id="card-budget" class="dashboard-card-transition flex-1 min-w-[280px] bg-surface border border-custom rounded-3xl p-6 shadow-sm relative group">
+        <button onclick="removeCard('card-budget')" class="edit-controls hidden absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+        </button>
+        
+        <div class="flex justify-between items-start">
+            <div>
+                <p class="text-[10px] font-black text-content-secondary uppercase tracking-[0.2em] mb-2">Bütçe Uyumu</p>
+                <div class="flex items-baseline gap-1">
+                    <p class="text-2xl font-black {% if budget_status.is_over %}text-danger{% else %}text-success{% endif %}">
+                        {{ budget_status.budget|default:"0" }}₺
+                    </p>
+                    {% if budget_status %}
+                    <span id="budget_percent_display" class="text-[11px] font-bold text-[#6B7280] leading-none mb-1">(%{{ budget_status.percent|stringformat:".2f" }} uyumlu)</span>
+                    {% endif %}
+                </div>
+            </div>
+            {% if budget_status.is_over %}
+                <span class="bg-danger text-white text-[8px] font-black px-2 py-1 rounded-full animate-pulse tracking-tighter uppercase">AŞILDI</span>
+            {% endif %}
+        </div>
+
+        {% if budget_status %}
+        <!-- Alt Çizgi Clipper -->
+        <div class="absolute inset-0 rounded-[1.75rem] overflow-hidden pointer-events-none">
+            <div class="absolute bottom-0 left-0 right-0 h-1.5 bg-custom">
+                <div class="h-full {% if budget_status.is_over %}bg-danger{% else %}bg-success{% endif %} transition-all duration-1000" style="width: {{ budget_status.percent|default:0 }}%"></div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <div id="card-yearly" class="dashboard-card-transition flex-1 min-w-[280px] bg-surface border border-custom rounded-3xl p-6 shadow-sm relative group">
+        <button onclick="removeCard('card-yearly')" class="edit-controls hidden absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+        </button>
+        <p class="text-[10px] font-black text-content-secondary uppercase tracking-[0.2em] mb-2">Yıllık Gider</p>
+        <p id="total_yearly_display" class="text-2xl font-black">{{ total_yearly }}₺</p>
+    </div>
+
+    <div id="card-subs" class="dashboard-card-transition flex-1 min-w-[280px] bg-surface border border-custom rounded-3xl p-6 shadow-sm relative group">
+        <button onclick="removeCard('card-subs')" class="edit-controls hidden absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+        </button>
+        <p class="text-[10px] font-black text-content-secondary uppercase tracking-[0.2em] mb-2">Abonelikler</p>
+        <p class="text-2xl font-black text-primary">{{ active_count }}</p>
+    </div>
+</div>
+
+<!-- Grafik ve Kurlar -->
+<div id="analysis-row" class="flex flex-wrap lg:flex-nowrap gap-8 mb-10 items-stretch">
+    <div id="card-analysis" class="dashboard-card-transition flex-[4] min-w-0 bg-surface border border-custom rounded-[2.5rem] p-8 shadow-sm h-full flex flex-col relative group">
+        <button onclick="removeCard('card-analysis')" class="edit-controls hidden absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+        </button>
+        <h2 class="text-xl font-black mb-8 flex items-center gap-2">
+            <div class="w-2 h-8 bg-primary rounded-full"></div>
+            Harcama Analizi
+        </h2>
+        <div class="h-[400px] pb-4 flex-grow relative">
+            {% if subscriptions %}<canvas id="expenseChart"></canvas>
+            {% else %}<div class="h-full flex items-center justify-center text-content-secondary italic font-bold">Veri bulunamadı.</div>{% endif %}
+        </div>
+    </div>
+    
+    <div id="analysis-right-col" class="dashboard-card-transition flex-[2] min-w-0 flex flex-col gap-8 h-full">
+        <!-- Sosyal İçgörüler -->
+        <div id="card-social" class="dashboard-card-transition bg-surface border border-custom rounded-[2.5rem] p-6 shadow-sm flex-shrink-0 relative group">
+            <button onclick="removeCard('card-social')" class="edit-controls hidden absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+            </button>
+            <h3 class="text-xs font-black text-content-secondary uppercase tracking-[0.2em] mb-4">Sosyal Zeka</h3>
+            <div class="flex flex-col gap-3">
+                {% for insight in social_insights %}
+                <div class="p-4 bg-{{ insight.color }}/10 border border-{{ insight.color }}/20 rounded-2xl flex items-start gap-3">
+                    <span class="text-2xl leading-none">{{ insight.icon }}</span>
+                    <div>
+                        <h4 class="font-black text-sm text-{{ insight.color }}">{{ insight.title }}</h4>
+                        <p class="text-xs font-medium text-content-secondary mt-1">{{ insight.desc|safe }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <p class="text-[10px] italic text-content-muted">Henüz içgörü yok.</p>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Canlı Kurlar -->
+        <div id="card-currency" class="dashboard-card-transition bg-surface border border-custom rounded-[2.5rem] p-8 shadow-sm flex-grow flex flex-col relative group">
+            <button onclick="removeCard('card-currency')" class="edit-controls hidden absolute -top-2 -right-2 w-6 h-6 bg-danger text-white rounded-full flex items-center justify-center shadow-lg hover:scale-110 transition-all z-10">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+            </button>
+            <h3 class="text-xs font-black text-content-secondary uppercase tracking-[0.2em] mb-4">Canlı Kurlar</h3>
+            <div class="grid grid-cols-1 gap-4 overflow-y-auto max-h-[250px] pr-2 content-start">
+                {% for curr in currency_list %}
+                <div class="flex justify-between items-center p-4 bg-black/20 rounded-2xl border border-custom hover:border-primary transition-all group">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-xl bg-surface flex items-center justify-center font-black text-[10px] group-hover:bg-primary group-hover:text-white transition-all">{{ curr.code }}</div>
+                        <span class="font-bold text-xs text-content-secondary uppercase">{{ curr.code }}/TRY</span>
+                    </div>
+                    <span class="font-mono font-black text-xs text-success">{{ curr.rate|floatformat:2 }}₺</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Global Chat Section with Sidebar -->
+<div id="card-chat-section" class="dashboard-card-transition flex flex-col lg:flex-row gap-8 mb-10 relative group">
+    <button onclick="removeCard('card-chat-section')" class="edit-controls hidden absolute -top-4 -right-2 w-8 h-8 bg-danger text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-all z-[60]">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M20 12H4"></path></svg>
+    </button>
+    <!-- Left Sidebar: Friends DM -->
+    <div class="lg:w-1/4 bg-surface border border-custom rounded-[2.5rem] p-6 shadow-xl flex flex-col h-[500px]">
+        <h2 class="text-xl font-black tracking-tighter flex items-center gap-3 mb-6">
+            <div class="w-2 h-6 bg-primary rounded-full shadow-lg shadow-primary/20"></div>
+            <span>Arkadaşlarım</span>
+        </h2>
+        <div id="friends-dm-list" class="flex-grow overflow-y-auto pr-2 space-y-3">
+            <div class="text-center text-[10px] font-bold text-content-muted py-8">Arkadaşlarınız yükleniyor...</div>
+        </div>
+    </div>
+
+    <!-- Global Chat -->
+    <div class="lg:w-3/4 bg-surface border border-custom rounded-[2.5rem] p-8 shadow-xl flex flex-col h-[500px]">
+        <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-black tracking-tighter flex items-center gap-3">
+                <div class="w-3 h-8 bg-info rounded-full shadow-lg shadow-info/20"></div>
+                <span id="chat-title">Global Sohbet</span>
+            </h2>
+            <div class="flex items-center gap-3">
+                <button id="btn-back-to-global" onclick="switchToGlobal()" class="hidden px-4 py-1.5 bg-surface border border-custom rounded-xl font-black text-[10px] uppercase tracking-widest hover:border-primary transition-all">GLOBAL'E DÖN</button>
+                <span id="chat-live-badge" class="px-4 py-1.5 bg-info/10 text-info rounded-xl font-black text-[10px] uppercase tracking-widest border border-info/20 animate-pulse">CANLI</span>
+            </div>
+        </div>
+
+        {% if not user.profile.has_accepted_chat_rules %}
+        <div id="chat-rules-overlay" class="flex-grow flex flex-col items-center justify-center bg-black/40 rounded-3xl border border-custom p-8 text-center backdrop-blur-sm z-10">
+            <div class="w-16 h-16 bg-warning/20 text-warning rounded-2xl flex items-center justify-center mb-6">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-xl font-black mb-3">Sohbete Katılmadan Önce</h3>
+            <p class="text-sm font-bold text-content-secondary mb-8 max-w-md">{{ chat_rules }}</p>
+            <button onclick="acceptChatRules()" class="px-8 py-3 bg-primary text-white rounded-xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-all shadow-lg shadow-primary/20">Kuralları Kabul Ediyorum</button>
+        </div>
+        <div id="chat-main-area" class="hidden flex-grow flex-col">
+        {% elif user.profile.chat_banned_until and user.profile.chat_banned_until > now %}
+        <div class="flex-grow flex flex-col items-center justify-center bg-danger/10 rounded-3xl border border-danger/20 p-8 text-center">
+            <div class="w-16 h-16 bg-danger/20 text-danger rounded-2xl flex items-center justify-center mb-6">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg>
+            </div>
+            <h3 class="text-xl font-black text-danger mb-2">Sohbetten Uzaklaştırıldınız</h3>
+            <p class="text-sm font-bold text-content-secondary">Cezanız {{ user.profile.chat_banned_until|date:"d M Y H:i" }} tarihinde bitecek.</p>
+        </div>
+        <div id="chat-main-area" class="hidden flex-grow flex-col">
+        {% else %}
+        <div id="chat-main-area" class="flex-grow flex flex-col min-h-0 relative">
+        {% endif %}
+            <!-- Pinned Message Area -->
+            <div id="pinned-message-container" class="hidden mb-4 p-3 bg-info/10 border border-info/30 rounded-2xl flex items-center justify-between gap-4">
+                <div class="flex items-center gap-3 min-w-0">
+                    <svg class="w-5 h-5 text-info flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-[10px] font-black text-info uppercase tracking-widest">SABİTLENMİŞ MESAJ</p>
+                        <p id="pinned-message-content" class="text-xs font-bold text-content truncate"></p>
+                    </div>
+                </div>
+                {% if perms.accounts.moderate_chat or user.is_superuser %}
+                <button onclick="unpinMessage()" class="p-2 text-content-secondary hover:text-danger transition-colors" title="Sabitlemeyi Kaldır">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+                {% endif %}
+            </div>
+
+            <!-- Messages Area -->
+            <div id="chat-messages" class="flex-grow overflow-y-auto pr-2 space-y-4 flex flex-col mb-4 scroll-smooth">
+                <div class="text-center text-xs font-bold text-content-muted py-4">Sohbet yükleniyor...</div>
+            </div>
+
+            <!-- Input Area -->
+            <div class="flex gap-3">
+                <input type="text" id="chat-input" placeholder="Bir mesaj yaz..." class="flex-grow bg-black/20 border border-custom rounded-2xl px-5 py-3 text-sm font-bold focus:outline-none focus:border-primary transition-colors" onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                <div class="flex gap-1.5">
+                    {% if perms.accounts.send_global_announcement or user.is_superuser %}
+                    <button onclick="toggleAnnouncement()" id="btn-announcement" class="p-3 bg-surface border border-custom rounded-2xl text-content-secondary hover:text-warning transition-colors" title="Duyuru Olarak Gönder (Aç/Kapat)">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+                    </button>
+                    {% endif %}
+                    
+                    {% if perms.accounts.clear_chat or user.is_superuser %}
+                    <div class="relative group">
+                        <button onclick="toggleClearMenu(event)" class="p-3 bg-surface border border-custom rounded-2xl text-content-secondary hover:text-danger transition-colors" title="Sohbeti Temizle">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        </button>
+                        <div id="clear-menu" class="absolute bottom-full right-0 mb-2 w-48 bg-surface border border-custom rounded-2xl shadow-2xl p-2 hidden z-50">
+                            <p class="text-[9px] font-black text-content-secondary p-2 uppercase tracking-widest border-b border-custom mb-1">Temizleme Süresi</p>
+                            <button onclick="clearChat('hour')" class="w-full text-left px-3 py-2 rounded-xl text-[10px] font-black hover:bg-danger/10 hover:text-danger transition-all">SON 1 SAAT</button>
+                            <button onclick="clearChat('day')" class="w-full text-left px-3 py-2 rounded-xl text-[10px] font-black hover:bg-danger/10 hover:text-danger transition-all">SON 1 GÜN</button>
+                            <button onclick="clearChat('all')" class="w-full text-left px-3 py-2 rounded-xl text-[10px] font-black hover:bg-danger/10 hover:text-danger transition-all">TÜM ZAMANLAR</button>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                <button onclick="sendChatMessage()" class="px-6 bg-primary text-white rounded-2xl font-black text-xs uppercase hover:bg-primary/90 transition-all shadow-lg shadow-primary/20">
+                    GÖNDER
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Abonelik Listesi -->
+<div class="bg-surface border border-custom rounded-[2.5rem] p-8 shadow-xl">
+    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-6 mb-10">
+        <h2 class="text-2xl font-black tracking-tighter">Aboneliklerim</h2>
+        <a href="{% url 'subscription_create' %}" class="inline-flex items-center gap-2 bg-primary text-white px-8 py-3.5 rounded-2xl font-black text-sm hover:shadow-2xl hover:shadow-primary/40 transition-all active:scale-95">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M12 4v16m8-8H4"></path></svg>
+            YENİ EKLE
+        </a>
+    </div>
+    
+    {% if subscriptions %}
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        {% for sub in subscriptions %}
+        <div class="bg-black/20 border-2 border-custom rounded-[2.5rem] p-6 relative group hover:border-primary transition-all hover:-translate-y-1 shadow-sm overflow-hidden">
+            <div class="absolute top-0 left-0 w-2 h-full 
+                {% if sub.usage_frequency == 'daily' %}bg-success
+                {% elif sub.usage_frequency == 'weekly' %}bg-warning
+                {% elif sub.usage_frequency == 'rarely' %}bg-orange-500
+                {% else %}bg-danger{% endif %}">
+            </div>
+
+            <div class="flex items-start gap-4 mb-6">
+                <div class="flex-shrink-0 w-14 h-14 bg-white rounded-2xl flex items-center justify-center p-2 shadow-sm border border-custom overflow-hidden">
+                    {% if sub.logo %}<img src="{{ sub.logo }}" class="w-full h-full object-contain">
+                    {% else %}<span class="text-xl font-black text-primary">{{ sub.platform_name|first|upper }}</span>{% endif %}
+                </div>
+                <div class="min-w-0 flex-grow">
+                    <h3 class="text-lg font-black leading-tight truncate">{{ sub.platform_name }}</h3>
+                    <p class="text-[10px] font-bold text-content-secondary uppercase tracking-widest mt-1 truncate">{{ sub.package_name|default:"Standart" }}</p>
+                </div>
+            </div>
+            
+            <div class="mb-6 flex items-baseline gap-1">
+                <span class="text-3xl font-black tracking-tighter">{{ sub.amount }}</span>
+                <span class="font-bold text-content-secondary text-xs uppercase">{{ sub.currency.code }}</span>
+                <span class="text-[9px] font-black text-content-secondary uppercase ml-2">/ {{ sub.get_billing_period_display }}</span>
+            </div>
+            
+            <div class="flex justify-between items-center pt-5 border-t border-custom">
+                <div>
+                    <p class="text-[8px] font-black text-content-secondary uppercase tracking-widest">Sıradaki Ödeme</p>
+                    <p class="text-[11px] font-black">{{ sub.next_billing_date|date:"d F Y" }}</p>
+                </div>
+                <div class="flex gap-2">
+                    <a href="{% url 'subscription_update' sub.pk %}" class="p-2.5 rounded-xl bg-surface text-info hover:bg-info hover:text-white transition-all shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg></a>
+                    <a href="{% url 'subscription_delete' sub.pk %}" class="p-2.5 rounded-xl bg-surface text-danger hover:bg-danger hover:text-white transition-all shadow-sm"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="py-20 text-center italic font-bold text-content-secondary bg-black/10 rounded-[2.5rem] border border-dashed border-custom">Henüz abonelik eklenmemiş.</div>
+    {% endif %}
+</div>
+
+<!-- BÜTÇE MODAL -->
+<div id="budget-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/90 backdrop-blur-xl p-4">
+    <div class="bg-surface border border-custom rounded-[3rem] w-full max-w-md shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="budget-modal-content">
+        <div class="p-10 text-center">
+            <div class="w-20 h-20 bg-primary/10 text-primary rounded-3xl flex items-center justify-center mx-auto mb-6">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <h3 class="text-2xl font-black mb-2">Bütçe Hedefi</h3>
+            <p class="text-content-secondary text-sm mb-8">Aylık harcama limitinizi belirleyin.</p>
+            
+            <form action="{% url 'update_budget' %}" method="post" class="space-y-8">
+                {% csrf_token %}
+                <div class="relative flex items-center gap-4">
+                    <div class="relative flex-grow">
+                        <span class="absolute left-6 top-1/2 -translate-y-1/2 text-2xl font-black text-primary">₺</span>
+                        <input type="text" name="monthly_budget" id="dashboard_budget_input"
+                               value="{{ budget_status.budget|default:'0'|stringformat:'.2f' }}" 
+                               class="w-full pl-14 pr-6 py-6 bg-black/20 border-2 border-custom rounded-[2rem] focus:border-primary focus:outline-none text-3xl font-black text-center shadow-inner"
+                               oninput="this.value = this.value.replace(/[^0-9.]/g, ''); document.getElementById('dashboard_save_btn').classList.remove('opacity-50');">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <button type="button" onclick="toggleBudgetModal()" class="py-5 rounded-[1.5rem] bg-surface font-black uppercase text-xs hover:bg-custom transition-all">İptal</button>
+                    <button type="submit" id="dashboard_save_btn" class="py-5 rounded-[1.5rem] bg-primary text-white font-black uppercase text-xs shadow-lg shadow-primary/30 hover:scale-105 active:scale-95 transition-all">Kaydet</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- SOHBET ÖZEL MODALLAR -->
+<!-- Onay Modalı (Silme vb) -->
+<div id="chat-confirm-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="bg-surface border border-custom rounded-[2.5rem] w-full max-w-sm shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="chat-confirm-content">
+        <div class="p-8 text-center">
+            <div class="w-16 h-16 bg-danger/10 text-danger rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+            </div>
+            <h3 class="text-lg font-black mb-2" id="chat-confirm-title">Emin misiniz?</h3>
+            <p class="text-content-secondary text-xs font-bold mb-8" id="chat-confirm-text">Bu işlem geri alınamaz.</p>
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeChatConfirm()" class="py-4 rounded-2xl bg-black/20 font-black uppercase text-[10px] tracking-widest hover:bg-custom transition-all">İPTAL</button>
+                <button id="chat-confirm-btn" class="py-4 rounded-2xl bg-danger text-white font-black uppercase text-[10px] tracking-widest shadow-lg shadow-danger/20 hover:scale-105 active:scale-95 transition-all">EVET, YAP</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Input Modalı (Uzaklaştırma Süresi vb) -->
+<div id="chat-prompt-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-black/90 backdrop-blur-md p-4">
+    <div class="bg-surface border border-custom rounded-[2.5rem] w-full max-w-sm shadow-2xl overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="chat-prompt-content">
+        <div class="p-8 text-center">
+            <div class="w-16 h-16 bg-warning/10 text-warning rounded-2xl flex items-center justify-center mx-auto mb-4">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 8v4l3 2m6-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </div>
+            <h3 class="text-lg font-black mb-2" id="chat-prompt-title">Süre Belirleyin</h3>
+            <p class="text-content-secondary text-[10px] font-bold mb-6" id="chat-prompt-text">Kaç saat uzaklaştırmak istersiniz?</p>
+            <input type="number" id="chat-prompt-input" value="24" class="w-full mb-6 bg-black/20 border-2 border-custom rounded-2xl px-4 py-4 text-center text-xl font-black focus:border-warning focus:outline-none transition-all">
+            <div class="grid grid-cols-2 gap-3">
+                <button onclick="closeChatPrompt()" class="py-4 rounded-2xl bg-black/20 font-black uppercase text-[10px] tracking-widest hover:bg-custom transition-all">VAZGEÇ</button>
+                <button id="chat-prompt-btn" class="py-4 rounded-2xl bg-warning text-white font-black uppercase text-[10px] tracking-widest shadow-lg shadow-warning/20 hover:scale-105 active:scale-95 transition-all">ONAYLA</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bildirim Modalı -->
+<div id="chat-alert-modal" class="fixed bottom-6 right-6 z-[120] hidden transform translate-y-20 opacity-0 transition-all duration-500">
+    <div class="bg-surface border border-custom rounded-2xl p-4 shadow-2xl flex items-center gap-4 min-w-[300px]">
+        <div id="chat-alert-icon" class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold">!</div>
+        <div class="flex-grow">
+            <p id="chat-alert-text" class="text-xs font-black"></p>
+        </div>
+        <button onclick="closeChatAlert()" class="p-1 hover:text-danger"><svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"></path></svg></button>
+    </div>
+</div>
+
+<style>
+    .dashboard-card-transition {
+        transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1) !important;
+    }
+    
+    /* Kart küçülme animasyonu */
+    .card-minimized {
+        flex: 0 0 0px !important;
+        min-width: 0 !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        opacity: 0 !important;
+        transform: scale(0.9);
+        pointer-events: none !important;
+        overflow: hidden !important;
+        border: none !important;
+    }
+
+    /* Grid sütun geçişleri için yumuşatma */
+    #analysis-row {
+        transition: grid-template-columns 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+// --- MODAL & ALERT UTILS ---
+function showChatAlert(text, type = 'info') {
+    const modal = document.getElementById('chat-alert-modal');
+    const icon = document.getElementById('chat-alert-icon');
+    const txt = document.getElementById('chat-alert-text');
+    
+    txt.innerText = text;
+    modal.classList.remove('hidden');
+    
+    if (type === 'error') {
+        icon.innerText = '✕';
+        icon.className = 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold bg-danger/20 text-danger';
+    } else if (type === 'success') {
+        icon.innerText = '✓';
+        icon.className = 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold bg-success/20 text-success';
+    } else {
+        icon.innerText = '!';
+        icon.className = 'w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 font-bold bg-info/20 text-info';
+    }
+    
+    setTimeout(() => {
+        modal.classList.replace('translate-y-20', 'translate-y-0');
+        modal.classList.replace('opacity-0', 'opacity-100');
+    }, 10);
+    
+    setTimeout(closeChatAlert, 4000);
+}
+
+function closeChatAlert() {
+    const modal = document.getElementById('chat-alert-modal');
+    modal.classList.replace('translate-y-0', 'translate-y-20');
+    modal.classList.replace('opacity-100', 'opacity-0');
+    setTimeout(() => modal.classList.add('hidden'), 500);
+}
+
+function showChatConfirm(title, text, onConfirm) {
+    const m = document.getElementById('chat-confirm-modal');
+    const c = document.getElementById('chat-confirm-content');
+    const btn = document.getElementById('chat-confirm-btn');
+    
+    document.getElementById('chat-confirm-title').innerText = title;
+    document.getElementById('chat-confirm-text').innerText = text;
+    
+    m.classList.replace('hidden', 'flex');
+    setTimeout(() => {
+        c.classList.replace('scale-95', 'scale-100');
+        c.classList.replace('opacity-0', 'opacity-100');
+    }, 10);
+    
+    btn.onclick = () => {
+        onConfirm();
+        closeChatConfirm();
+    };
+}
+
+function closeChatConfirm() {
+    const m = document.getElementById('chat-confirm-modal');
+    const c = document.getElementById('chat-confirm-content');
+    c.classList.replace('scale-100', 'scale-95');
+    c.classList.replace('opacity-100', 'opacity-0');
+    setTimeout(() => m.classList.replace('flex', 'hidden'), 300);
+}
+
+function showChatPrompt(title, text, onConfirm) {
+    const m = document.getElementById('chat-prompt-modal');
+    const c = document.getElementById('chat-prompt-content');
+    const btn = document.getElementById('chat-prompt-btn');
+    const input = document.getElementById('chat-prompt-input');
+    
+    document.getElementById('chat-prompt-title').innerText = title;
+    document.getElementById('chat-prompt-text').innerText = text;
+    
+    m.classList.replace('hidden', 'flex');
+    setTimeout(() => {
+        c.classList.replace('scale-95', 'scale-100');
+        c.classList.replace('opacity-0', 'opacity-100');
+        input.focus();
+    }, 10);
+    
+    btn.onclick = () => {
+        onConfirm(input.value);
+        closeChatPrompt();
+    };
+}
+
+function closeChatPrompt() {
+    const m = document.getElementById('chat-prompt-modal');
+    const c = document.getElementById('chat-prompt-content');
+    c.classList.replace('scale-100', 'scale-95');
+    c.classList.replace('opacity-100', 'opacity-0');
+    setTimeout(() => m.classList.replace('flex', 'hidden'), 300);
+}
+
+// --- CHAT LOGIC ---
+let chatPollingInterval;
+let isAnnouncementMode = false;
+let currentRoomId = new URLSearchParams(window.location.search).get('room');
+let lastMessageId = 0;
+let currentPinnedMessageId = null;
+
+function acceptChatRules() {
+    fetch('/api/chat/accept-rules/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}' }
+    }).then(res => res.json()).then(data => {
+        if (data.status === 'success') {
+            document.getElementById('chat-rules-overlay').classList.add('hidden');
+            document.getElementById('chat-main-area').classList.remove('hidden');
+            document.getElementById('chat-main-area').classList.add('flex');
+            startChat();
+        }
+    });
+}
+
+function switchToGlobal() {
+    if (currentRoomId === null) return;
+    currentRoomId = null;
+    lastMessageId = 0; // Oda değişince mesajları sıfırdan çekmek için sıfırla
+    document.getElementById('chat-messages').innerHTML = '<div class="text-center text-xs font-bold text-content-muted py-8 italic">Global sohbet yükleniyor...</div>';
+    window.history.pushState({}, '', '/');
+    loadChat();
+    showChatAlert('Global sohbete dönüldü.', 'info');
+}
+
+function toggleAnnouncement() {
+    const btn = document.getElementById('btn-announcement');
+    isAnnouncementMode = !isAnnouncementMode;
+    if (isAnnouncementMode) {
+        btn.classList.remove('text-content-secondary', 'bg-surface');
+        btn.classList.add('text-warning', 'bg-warning/10');
+    } else {
+        btn.classList.add('text-content-secondary', 'bg-surface');
+        btn.classList.remove('text-warning', 'bg-warning/10');
+    }
+}
+
+function startChat() {
+    loadChat();
+    chatPollingInterval = setInterval(loadChat, 4000);
+}
+
+function renderMessageHTML(m) {
+    const isViewerModerator = m.is_viewer_moderator;
+    const isOwner = m.is_me;
+    
+    // Sadece moderatörler silebilir, sabitleyebilir veya uzaklaştırabilir
+    let adminOpts = '';
+    if (isViewerModerator) {
+        adminOpts = `
+            <div class="absolute right-2 top-2 hidden group-hover/msg:flex gap-1 bg-surface border border-custom rounded-lg p-1 shadow-lg z-10">
+                <button onclick="moderateMessage('pin', ${m.id})" class="p-1 hover:text-info transition-colors" title="Sabitle"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg></button>
+                ${!isOwner ? `
+                    <button onclick="quickChatBan(${m.sender_id}, '${m.sender_username}')" class="p-1 hover:text-warning transition-colors" title="Uzaklaştır"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"></path></svg></button>
+                ` : ''}
+                <button onclick="moderateMessage('delete', ${m.id})" class="p-1 hover:text-danger transition-colors" title="Sil"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg></button>
+            </div>
+        `;
+    }
+
+    let modBadge = '';
+    if (m.sender_tag) {
+        const badgeColor = m.sender_tag === 'ADMİN' ? 'bg-danger text-white border-danger shadow-lg shadow-danger/20' : 'bg-primary text-white border-primary shadow-lg shadow-primary/20';
+        modBadge = `<span class="px-2 py-0.5 ${badgeColor} text-[8px] font-black rounded-full uppercase tracking-tighter border ml-2">${m.sender_tag}</span>`;
+    }
+
+    let processedContent = m.content;
+    const messageInner = `
+        <p class="text-[11px] font-black ${m.is_announcement ? 'text-warning' : (m.is_me ? 'text-white' : 'text-content-secondary')} uppercase tracking-widest mb-1.5 flex items-center gap-1 ${m.is_me ? 'justify-end' : ''}">
+            <span class="${!m.is_announcement && !m.is_me ? 'text-primary' : ''}">${m.sender_username}</span>
+            ${modBadge}
+            <span class="opacity-50 text-[9px] font-bold ${m.is_me ? 'order-first mr-3' : 'ml-auto'}">${m.created_at}</span>
+        </p>
+        <div class="text-sm font-bold break-words leading-relaxed">${processedContent}</div>
+        ${adminOpts}
+    `;
+
+    if (m.is_announcement) {
+        return `
+        <div class="flex items-start gap-3 w-full relative chat-message-item" data-id="${m.id}">
+            <div class="w-8 h-8 rounded-xl bg-warning text-white flex items-center justify-center font-black text-xs flex-shrink-0 shadow-lg shadow-warning/20">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"></path></svg>
+            </div>
+            <div class="group/msg bg-warning/10 border-2 border-warning/30 rounded-2xl rounded-tl-sm px-4 py-3 min-w-0 flex-1 relative">
+                ${messageInner}
+            </div>
+        </div>`;
+    }
+
+    if (m.is_me) {
+        return `
+        <div class="flex items-start justify-end gap-3 w-full relative chat-message-item" data-id="${m.id}">
+            <div class="group/msg bg-primary border border-primary text-white rounded-2xl rounded-tr-sm px-4 py-2.5 max-w-[80%] relative shadow-lg shadow-primary/20">
+                ${messageInner}
+            </div>
+        </div>`;
+    }
+
+    const avatar = m.sender_picture 
+        ? `<img src="${m.sender_picture}" class="w-full h-full object-cover">`
+        : `${m.sender_username.charAt(0).toUpperCase()}`;
+
+    return `
+    <div class="flex items-start gap-3 w-full relative chat-message-item" data-id="${m.id}">
+        <div class="w-8 h-8 rounded-xl bg-black/20 text-content-secondary flex items-center justify-center font-black text-xs flex-shrink-0 overflow-hidden border border-white/5">
+            ${avatar}
+        </div>
+        <div class="group/msg bg-surface border border-custom rounded-2xl rounded-tl-sm px-4 py-2.5 max-w-[80%] relative shadow-sm">
+            ${messageInner}
+        </div>
+    </div>`;
+}
+
+function loadChat() {
+    let url = '/api/chat/messages/';
+    const params = new URLSearchParams();
+    if (currentRoomId) params.append('room_id', currentRoomId);
+    if (lastMessageId > 0) params.append('since_id', lastMessageId);
+    
+    const finalUrl = url + '?' + params.toString();
+
+    fetch(finalUrl)
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                console.error(data.error);
+                return;
+            }
+            
+            // Oda başlığını ve butonları güncelle
+            document.getElementById('chat-title').innerText = data.room_name;
+            const backBtn = document.getElementById('btn-back-to-global');
+            if (data.is_global) {
+                backBtn.classList.add('hidden');
+            } else {
+                backBtn.classList.remove('hidden');
+            }
+
+            const container = document.getElementById('chat-messages');
+            const pinnedContainer = document.getElementById('pinned-message-container');
+            const pinnedContent = document.getElementById('pinned-message-content');
+            
+            // Pinlenmiş mesaj kontrolü (API'den gelen ana veriyi kullan - ANLIK GÜNCELLEME İÇİN)
+            if (data.pinned_message) {
+                pinnedContainer.classList.remove('hidden');
+                pinnedContainer.classList.add('flex');
+                pinnedContent.innerText = data.pinned_message.content;
+                currentPinnedMessageId = data.pinned_message.id;
+            } else {
+                pinnedContainer.classList.add('hidden');
+                pinnedContainer.classList.remove('flex');
+                currentPinnedMessageId = null;
+            }
+
+            const messages = data.messages;
+            const isInitialLoad = lastMessageId === 0;
+
+            if (messages.length === 0) {
+                if (isInitialLoad) {
+                    container.innerHTML = '<div class="text-center text-xs font-bold text-content-muted py-4">Henüz mesaj yok. İlk mesajı sen gönder!</div>';
+                }
+                return;
+            }
+
+            if (isInitialLoad) {
+                container.innerHTML = '';
+            }
+
+            // Akıllı Kaydırma Kontrolü
+            const isAtBottom = container.scrollHeight - container.scrollTop <= container.clientHeight + 100;
+
+            messages.forEach(m => {
+                if (document.querySelector(`.chat-message-item[data-id="${m.id}"]`)) return;
+                container.insertAdjacentHTML('beforeend', renderMessageHTML(m));
+                if (m.id > lastMessageId) lastMessageId = m.id;
+            });
+
+            // Gecikmeli Kaydırma (DOM render edildikten sonra)
+            if (isInitialLoad || isAtBottom) {
+                setTimeout(() => {
+                    container.scrollTop = container.scrollHeight;
+                }, 50);
+            }
+        });
+}
+
+function toggleClearMenu(event) {
+    event.stopPropagation();
+    const menu = document.getElementById('clear-menu');
+    menu.classList.toggle('hidden');
+}
+
+// Menü dışına tıklayınca kapat
+document.addEventListener('click', () => {
+    document.getElementById('clear-menu')?.classList.add('hidden');
+});
+
+function clearChat(period) {
+    let msg = "Tüm sohbeti temizlemek istediğine emin misin?";
+    if (period === 'hour') msg = "Son 1 saatlik sohbeti temizlemek istediğine emin misin?";
+    if (period === 'day') msg = "Son 1 günlük sohbeti temizlemek istediğine emin misin?";
+    
+    showChatConfirm('Sohbeti Temizle', msg, () => {
+        const payload = { action: 'clear', period: period };
+        if (currentRoomId) payload.room_id = currentRoomId;
+
+        fetch('/api/chat/moderate/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        }).then(res => res.json()).then(data => {
+            if (data.status === 'success') {
+                showChatAlert(data.deleted_count + " mesaj temizlendi.", 'success');
+                document.getElementById('chat-messages').innerHTML = '';
+                lastMessageId = 0;
+                loadChat();
+            } else {
+                showChatAlert(data.error, 'error');
+            }
+        });
+    });
+}
+
+function refreshFriendList() {
+    fetch('/accounts/friend-requests/api/?type=friends')
+        .then(res => res.json())
+        .then(data => {
+            const container = document.getElementById('friends-dm-list');
+            if (!data.friends || data.friends.length === 0) {
+                container.innerHTML = '<div class="text-center text-[10px] font-bold text-content-muted py-8 italic">Henüz arkadaşınız yok.</div>';
+                return;
+            }
+            
+            container.innerHTML = data.friends.map(f => `
+                <button onclick="startPrivateChat(${f.id}, '${f.username}')" class="w-full flex items-center gap-3 p-3 rounded-2xl bg-black/20 border border-custom hover:border-primary transition-all group">
+                    <div class="w-10 h-10 rounded-xl bg-surface flex items-center justify-center font-black text-xs flex-shrink-0 overflow-hidden border border-custom group-hover:border-primary">
+                        ${f.picture ? `<img src="${f.picture}" class="w-full h-full object-cover">` : f.username.charAt(0).toUpperCase()}
+                    </div>
+                    <div class="text-left min-w-0 flex-1">
+                        <p class="text-xs font-black truncate">${f.username}</p>
+                        <p class="text-[8px] font-bold text-content-muted uppercase tracking-widest">Mesaj Gönder</p>
+                    </div>
+                    <div class="w-2 h-2 rounded-full ${f.is_online ? 'bg-success shadow-[0_0_8px_rgba(16,185,129,0.6)]' : 'bg-danger'} transition-all"></div>
+                </button>
+            `).join('');
+        });
+}
+
+function startPrivateChat(userId, username) {
+    fetch('/accounts/chat/create/' + userId + '/')
+        .then(res => res.json())
+        .then(data => {
+            if (data.room_id) {
+                currentRoomId = data.room_id;
+                window.history.pushState({}, '', '/?room=' + data.room_id);
+                loadChat();
+            }
+        });
+}
+
+function sendChatMessage() {
+    const input = document.getElementById('chat-input');
+    const content = input.value.trim();
+    if (!content) return;
+    
+    const payload = { content: content, is_announcement: isAnnouncementMode };
+    if (currentRoomId) payload.room_id = currentRoomId;
+
+    fetch('/api/chat/send/', {
+        method: 'POST',
+        headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+    }).then(res => res.json()).then(data => {
+        if (data.error) {
+            showChatAlert(data.error, 'error');
+        } else {
+            input.value = '';
+            loadChat();
+            setTimeout(() => {
+                const container = document.getElementById('chat-messages');
+                container.scrollTop = container.scrollHeight;
+            }, 100);
+        }
+    });
+}
+
+function moderateMessage(action, id) {
+    let title = 'İşlemi Onayla';
+    let text = 'Bu mesajı işleme almak istediğinize emin misiniz?';
+    
+    if (action === 'delete') {
+        title = 'Mesajı Sil';
+        text = 'Bu mesaj kalıcı olarak silinecek. Devam edilsin mi?';
+    } else if (action === 'pin') {
+        title = 'Mesajı Sabitle';
+        text = 'Bu mesaj sohbetin üstüne sabitlenecek.';
+    } else if (action === 'unpin') {
+        title = 'Sabitlemeyi Kaldır';
+        text = 'Sabitlenmiş mesaj kaldırılacak.';
+    }
+
+    showChatConfirm(title, text, () => {
+        fetch('/api/chat/moderate/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: action, message_id: id })
+        }).then(res => res.json()).then(data => {
+            if (data.error) {
+                showChatAlert(data.error, 'error');
+            } else {
+                if (action === 'delete') {
+                    const el = document.querySelector(`.chat-message-item[data-id="${id}"]`);
+                    if (el) el.remove();
+                    showChatAlert('Mesaj silindi.', 'success');
+                } else {
+                    loadChat();
+                    showChatAlert('İşlem başarılı.', 'success');
+                }
+            }
+        });
+    });
+}
+
+function quickChatBan(userId, username) {
+    showChatPrompt('Kullanıcıyı Uzaklaştır', `${username} adlı kullanıcıyı kaç saat uzaklaştırmak istersiniz?`, (hours) => {
+        const h = parseInt(hours);
+        if (isNaN(h)) {
+            showChatAlert('Geçerli bir süre giriniz.', 'error');
+            return;
+        }
+        
+        fetch('/api/chat/moderate/', {
+            method: 'POST',
+            headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+            body: JSON.stringify({ action: 'chat_ban', user_id: userId, hours: h })
+        }).then(res => res.json()).then(data => {
+            if(data.status === 'success') {
+                showChatAlert(`${username} ${h} saat süreyle uzaklaştırıldı.`, 'success');
+            } else {
+                showChatAlert(data.error, 'error');
+            }
+        });
+    });
+}
+
+function unpinMessage() {
+    if (currentPinnedMessageId) {
+        moderateMessage('unpin', currentPinnedMessageId);
+    }
+}
+
+{% if user.profile.has_accepted_chat_rules and not user.profile.chat_banned_until or user.profile.chat_banned_until <= now %}
+document.addEventListener('DOMContentLoaded', () => {
+    startChat();
+    refreshFriendList();
+    setInterval(refreshFriendList, 15000); // 15 saniyede bir arkadaş listesini yenile
+});
+{% endif %}
+
+// --- DASHBOARD EDIT MODE LOGIC ---
+let isDashboardEditMode = false;
+let selectedCardsToAdd = new Set();
+const CARD_NAMES = {
+    'card-monthly': 'Aylık Gider',
+    'card-budget': 'Bütçe Uyumu',
+    'card-yearly': 'Yıllık Gider',
+    'card-subs': 'Abonelikler',
+    'card-analysis': 'Harcama Analizi',
+    'card-social': 'Sosyal Zeka',
+    'card-currency': 'Canlı Kurlar',
+    'card-chat-section': 'Sohbet Bölümü'
+};
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+function saveDashboardLayout() {
+    const hiddenCards = [];
+    Object.keys(CARD_NAMES).forEach(id => {
+        const el = document.getElementById(id);
+        if (el && el.classList.contains('hidden')) {
+            hiddenCards.push(id);
+        }
+    });
+
+    fetch('/api/dashboard/update-layout/', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json',
+            'X-CSRFToken': getCookie('csrftoken')
+        },
+        body: JSON.stringify({ hidden_cards: hiddenCards })
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'ok') {
+            showChatAlert('Görünüm tercihlerin kaydedildi.', 'success');
+        }
+    })
+    .catch(error => console.error('Error:', error));
+}
+
+function toggleEditMode() {
+    isDashboardEditMode = !isDashboardEditMode;
+    const controls = document.querySelectorAll('.edit-controls');
+    const btnAdd = document.getElementById('btn-add-card');
+    const btnRemoveAll = document.getElementById('btn-remove-all');
+    const btnCancel = document.getElementById('btn-cancel-edit');
+    const btnEdit = document.getElementById('btn-edit-mode');
+    const editText = document.getElementById('edit-text');
+    const editIcon = document.getElementById('edit-icon');
+
+    if (isDashboardEditMode) {
+        controls.forEach(el => el.classList.remove('hidden'));
+        btnAdd.classList.remove('hidden');
+        btnRemoveAll.classList.remove('hidden');
+        btnCancel.classList.remove('hidden');
+        btnEdit.classList.replace('border-custom', 'border-primary');
+        btnEdit.classList.add('bg-primary/5');
+        editText.innerText = 'BİTİR';
+        editIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"></path>';
+        showChatAlert('Düzenleme modu aktif. Kartları kaldırabilir veya ekleyebilirsiniz.', 'info');
+    } else {
+        controls.forEach(el => el.classList.add('hidden'));
+        btnAdd.classList.add('hidden');
+        btnRemoveAll.classList.add('hidden');
+        btnCancel.classList.add('hidden');
+        document.getElementById('add-card-menu').classList.add('hidden');
+        btnEdit.classList.replace('border-primary', 'border-custom');
+        btnEdit.classList.remove('bg-primary/5');
+        editText.innerText = 'DÜZENLE';
+        editIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 3v18M3 12h18m-3-3l3 3-3 3M6 9L3 12l3 3M9 6l3-3 3 3m-6 12l3 3 3-3"></path>';
+        selectedCardsToAdd.clear();
+        saveDashboardLayout(); // Ayarları kaydet
+    }
+}
+
+function cancelEditMode() {
+    showChatConfirm('Düzenlemeden Vazgeç', 'Yaptığınız değişiklikler kaydedilmeyecek. Emin misiniz?', () => {
+        location.reload(); // En güvenli yol, kaydedilmiş state'e geri döner
+    });
+}
+
+function recalculateAnalysisLayout() {
+    const analysisCard = document.getElementById('card-analysis');
+    const rightCol = document.getElementById('analysis-right-col');
+    const socialCard = document.getElementById('card-social');
+    const currencyCard = document.getElementById('card-currency');
+    const analysisRow = document.getElementById('analysis-row');
+
+    if (!analysisCard || !rightCol) return;
+
+    const isAnalysisHidden = analysisCard.classList.contains('hidden') || analysisCard.classList.contains('card-minimized');
+    const isSocialHidden = socialCard.classList.contains('hidden') || socialCard.classList.contains('card-minimized');
+    const isCurrencyHidden = currencyCard.classList.contains('hidden') || currencyCard.classList.contains('card-minimized');
+    const isRightColHidden = isSocialHidden && isCurrencyHidden;
+
+    // Reset classes
+    analysisCard.classList.remove('lg:col-span-4', 'lg:col-span-6');
+    rightCol.classList.remove('lg:col-span-2', 'lg:col-span-6', 'hidden');
+
+    if (isAnalysisHidden && isRightColHidden) {
+        analysisRow.classList.add('hidden');
+    } else {
+        analysisRow.classList.remove('hidden');
+        
+        if (isAnalysisHidden) {
+            rightCol.classList.add('lg:col-span-6');
+        } else if (isRightColHidden) {
+            analysisCard.classList.add('lg:col-span-6');
+            rightCol.classList.add('hidden');
+        } else {
+            analysisCard.classList.add('lg:col-span-4');
+            rightCol.classList.add('lg:col-span-2');
+        }
+    }
+}
+
+function removeCard(cardId) {
+    const card = document.getElementById(cardId);
+    if (card && !card.classList.contains('card-minimized')) {
+        card.classList.add('card-minimized');
+        recalculateAnalysisLayout(); // Komşu kartlar anında büyümeye başlasın
+        
+        setTimeout(() => {
+            card.classList.add('hidden');
+            saveDashboardLayout();
+        }, 800);
+        
+        updateRemovedCardsMenu();
+        showChatAlert(CARD_NAMES[cardId] + ' kartı gizlendi.', 'success');
+    }
+}
+
+function removeAllCards(event) {
+    if (event) event.stopPropagation();
+    Object.keys(CARD_NAMES).forEach(id => {
+        const card = document.getElementById(id);
+        if (card) card.classList.add('card-minimized');
+    });
+    recalculateAnalysisLayout();
+    
+    setTimeout(() => {
+        Object.keys(CARD_NAMES).forEach(id => {
+            const card = document.getElementById(id);
+            if (card) card.classList.add('hidden');
+        });
+        saveDashboardLayout();
+    }, 800);
+
+    updateRemovedCardsMenu();
+    showChatAlert('Tüm kartlar gizlendi.', 'warning');
+}
+
+function toggleCardSelection(event, cardId) {
+    if (event) event.stopPropagation();
+    if (selectedCardsToAdd.has(cardId)) {
+        selectedCardsToAdd.delete(cardId);
+    } else {
+        selectedCardsToAdd.add(cardId);
+    }
+    updateRemovedCardsMenu();
+    updateSelectionUI();
+}
+
+function updateSelectionUI() {
+    const countLabel = document.getElementById('selection-count');
+    const confirmBtn = document.getElementById('btn-confirm-add');
+    
+    if (selectedCardsToAdd.size > 0) {
+        countLabel.innerText = selectedCardsToAdd.size;
+        countLabel.classList.remove('hidden');
+        confirmBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+        confirmBtn.disabled = false;
+    } else {
+        countLabel.classList.add('hidden');
+        confirmBtn.classList.add('opacity-50', 'cursor-not-allowed');
+        confirmBtn.disabled = true;
+    }
+}
+
+function confirmAddCards() {
+    if (selectedCardsToAdd.size === 0) return;
+    
+    selectedCardsToAdd.forEach(cardId => {
+        const card = document.getElementById(cardId);
+        if (card) {
+            card.classList.remove('hidden');
+            card.classList.add('card-minimized');
+            // Browser reflow forcing
+            card.offsetHeight;
+            card.classList.remove('card-minimized');
+        }
+    });
+    
+    recalculateAnalysisLayout();
+    const count = selectedCardsToAdd.size;
+    selectedCardsToAdd.clear();
+    updateRemovedCardsMenu();
+    updateSelectionUI();
+    document.getElementById('add-card-menu').classList.add('hidden');
+    saveDashboardLayout();
+    showChatAlert(count + ' kart başarıyla geri eklendi.', 'success');
+}
+
+function selectAllCards(event) {
+    if (event) event.stopPropagation();
+    Object.keys(CARD_NAMES).forEach(id => {
+        const card = document.getElementById(id);
+        if (card && card.classList.contains('hidden')) {
+            selectedCardsToAdd.add(id);
+        }
+    });
+    updateRemovedCardsMenu();
+    updateSelectionUI();
+}
+
+function toggleAddMenu(event) {
+    event.stopPropagation();
+    const menu = document.getElementById('add-card-menu');
+    updateRemovedCardsMenu();
+    menu.classList.toggle('hidden');
+}
+
+function updateRemovedCardsMenu() {
+    const list = document.getElementById('removed-cards-list');
+    let hasRemoved = false;
+    list.innerHTML = '';
+
+    Object.keys(CARD_NAMES).forEach(id => {
+        const card = document.getElementById(id);
+        if (card && card.classList.contains('hidden')) {
+            hasRemoved = true;
+            const isSelected = selectedCardsToAdd.has(id);
+            const activeClasses = isSelected ? 'bg-primary/10 border-primary text-primary' : 'bg-black/20 border-custom text-content-secondary';
+            
+            list.innerHTML += `
+                <button onclick="toggleCardSelection(event, '${id}')" class="w-full text-left px-4 py-3 border rounded-2xl text-[10px] font-black transition-all flex items-center justify-between ${activeClasses}">
+                    <span>${CARD_NAMES[id].toUpperCase()}</span>
+                    <div class="w-4 h-4 rounded-full border-2 border-current flex items-center justify-center">
+                        ${isSelected ? '<div class="w-2 h-2 bg-current rounded-full"></div>' : ''}
+                    </div>
+                </button>
+            `;
+        }
+    });
+
+    if (!hasRemoved) {
+        list.innerHTML = '<p class="text-[9px] italic text-content-muted p-2 text-center">Tüm kartlar görünür durumda.</p>';
+        selectedCardsToAdd.clear();
+        updateSelectionUI();
+    }
+}
+
+function toggleOtherMenu(event) {
+    if (event) event.stopPropagation();
+    const menu = document.getElementById('other-dropdown-menu');
+    menu.classList.toggle('hidden');
+}
+
+// Menü dışına tıklayınca menüleri kapat
+document.addEventListener('click', (e) => {
+    if (!e.target.closest('#add-card-menu') && !e.target.closest('#btn-add-card')) {
+        document.getElementById('add-card-menu')?.classList.add('hidden');
+    }
+    if (!e.target.closest('#other-dropdown-menu') && !e.target.closest('button[onclick^="toggleOtherMenu"]')) {
+        document.getElementById('other-dropdown-menu')?.classList.add('hidden');
+    }
+});
+
+// Scroll engelleme
+document.getElementById('dashboard_budget_input')?.addEventListener('wheel', function(e) {
+    e.preventDefault();
+}, { passive: false });
+
+// Sayfa yüklendiğinde gizli kartları uygula
+document.addEventListener('DOMContentLoaded', () => {
+    try {
+        const hiddenCardsStr = '{{ hidden_cards|safe }}';
+        if (hiddenCardsStr && hiddenCardsStr !== 'null') {
+            const hiddenCards = JSON.parse(hiddenCardsStr);
+            hiddenCards.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.classList.add('hidden');
+            });
+        }
+        recalculateAnalysisLayout();
+    } catch (e) {
+        console.error("Error parsing hidden cards:", e);
+    }
+});
+
+function toggleBudgetModal() {
+    const m = document.getElementById('budget-modal');
+    const c = document.getElementById('budget-modal-content');
+    if(m.classList.contains('hidden')) {
+        m.classList.replace('hidden', 'flex');
+        setTimeout(() => { c.classList.replace('scale-95', 'scale-100'); c.classList.replace('opacity-0', 'opacity-100'); }, 10);
+    } else {
+        c.classList.replace('scale-100', 'scale-95'); c.classList.replace('opacity-100', 'opacity-0');
+        setTimeout(() => m.classList.replace('flex', 'hidden'), 300);
+    }
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('expenseChart')?.getContext('2d');
+    const totalMonthlyDisplay = document.getElementById('total_monthly_display');
+    const totalYearlyDisplay = document.getElementById('total_yearly_display');
+    const budgetPercentDisplay = document.getElementById('budget_percent_display');
+    
+    // Bütçeyi güvenli alalım (Backend'den virgüllü gelebilir)
+    const rawBudget = "{{ budget_status.budget|default:'0' }}".replace(',', '.');
+    const monthlyBudget = parseFloat(rawBudget) || 0;
+    
+    if(ctx) {
+        const originalData = {{ chart_data|safe }};
+        const chartLabels = {{ chart_labels|safe }};
+        
+        const chart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: chartLabels,
+                datasets: [{
+                    data: originalData,
+                    backgroundColor: ['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#14B8A6'],
+                    borderWidth: 8,
+                    borderColor: 'rgba(0,0,0,0)',
+                    hoverOffset: 30
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '75%',
+                layout: { padding: { bottom: 30, top: 10, left: 10, right: 10 } },
+                plugins: {
+                    legend: { 
+                        position: 'right', 
+                        labels: { 
+                            color: '#9CA3AF', 
+                            font: { size: 14, weight: 'bold' }, 
+                            padding: 20,
+                            generateLabels: function(chart) {
+                                const data = chart.data;
+                                return data.labels.map((label, i) => {
+                                    const meta = chart.getDatasetMeta(0);
+                                    const isHidden = meta.data[i].hidden;
+                                    let text = label;
+                                    if (isHidden) {
+                                        // Strikethrough efekti (Combining character)
+                                        text = text.split('').map(c => c + '\u0336').join('');
+                                    }
+                                    return {
+                                        text: text,
+                                        fillStyle: data.datasets[0].backgroundColor[i],
+                                        hidden: isHidden,
+                                        index: i,
+                                        fontColor: isHidden ? '#6B7280' : '#9CA3AF'
+                                    };
+                                });
+                            }
+                        },
+                        onClick: function(e, legendItem, legend) {
+                            const index = legendItem.index;
+                            const ci = legend.chart;
+                            const meta = ci.getDatasetMeta(0);
+                            meta.data[index].hidden = !meta.data[index].hidden;
+                            ci.update();
+                            
+                            let currentMonthlyTotal = 0;
+                            chart.data.datasets[0].data.forEach((val, i) => {
+                                if (!chart.getDatasetMeta(0).data[i].hidden) {
+                                    currentMonthlyTotal += val;
+                                }
+                            });
+                            
+                            // UI Güncelleme
+                            if (totalMonthlyDisplay) totalMonthlyDisplay.innerText = currentMonthlyTotal.toLocaleString('tr-TR', { minimumFractionDigits: 1 }) + '₺';
+                            if (totalYearlyDisplay) totalYearlyDisplay.innerText = (currentMonthlyTotal * 12).toLocaleString('tr-TR', { minimumFractionDigits: 1 }) + '₺';
+                            
+                            if (budgetPercentDisplay && monthlyBudget > 0) {
+                                const percent = (currentMonthlyTotal / monthlyBudget) * 100;
+                                budgetPercentDisplay.innerText = `(%${percent.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} uyumlu)`;
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,91 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ title }} - Abonelik Takip{% endblock %}
+
+{% block content %}
+
+{% if has_platforms %}
+<div class="max-w-4xl mx-auto mb-6">
+    <h2 class="text-xl font-bold text-[var(--color-content)] mb-4">Hazır Abonelik (HAS) Paketleri</h2>
+    <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        {% for platform in has_platforms %}
+        <div class="bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg p-4 flex flex-col items-center text-center shadow-sm">
+            {% if platform.logo %}
+            <img src="{{ platform.logo }}" alt="{{ platform.name }} logo" class="w-12 h-12 mb-3 rounded-md object-contain bg-white">
+            {% else %}
+            <div class="w-12 h-12 mb-3 bg-[var(--color-primary)] text-white rounded-md flex items-center justify-center font-bold text-xl">{{ platform.name|make_list|first|upper }}</div>
+            {% endif %}
+            <span class="font-bold text-[var(--color-content)] text-base mb-3">{{ platform.name }}</span>
+            
+            <div class="flex flex-col gap-2 w-full">
+                {% for pkg in platform.packages.all %}
+                <a href="{% url 'subscription_create_from_has' pkg.pk %}" class="w-full text-xs font-semibold bg-[var(--color-surface-hover)] text-[var(--color-content-secondary)] hover:bg-[var(--color-primary)] hover:text-white border border-[var(--color-border)] hover:border-[var(--color-primary)] rounded py-1.5 transition-colors cursor-pointer block">
+                    {{ pkg.name }} ({{ pkg.amount }} {{ pkg.currency }})
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+<div class="max-w-4xl mx-auto flex items-center mb-6">
+    <hr class="flex-grow border-[var(--color-border)]">
+    <span class="px-4 text-sm text-[var(--color-content-secondary)] font-medium">veya Manuel Ekle</span>
+    <hr class="flex-grow border-[var(--color-border)]">
+</div>
+{% endif %}
+
+<div class="max-w-2xl mx-auto bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg shadow-sm p-6">
+    <div class="flex items-center gap-3 mb-6">
+        <a href="{% url 'dashboard' %}" class="text-[var(--color-content-secondary)] hover:text-[var(--color-primary)]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        </a>
+        <h2 class="text-2xl font-bold text-[var(--color-content)]">{{ title }}</h2>
+    </div>
+    
+    <form method="post" class="space-y-4">
+        {% csrf_token %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% for field in form %}
+            <div {% if field.name == 'billing_month' %}id="month_wrapper"{% endif %} class="{% if field.name == 'logo' or field.name == 'platform_name' %}md:col-span-2{% endif %}">
+                <label for="{{ field.id_for_label }}" class="block text-sm font-medium text-[var(--color-content-secondary)] mb-1">{{ field.label }}</label>
+                {{ field }}
+                {% if field.help_text %}
+                <p class="text-xs text-[var(--color-content-muted)] mt-1">{{ field.help_text|safe }}</p>
+                {% endif %}
+                {% if field.errors %}
+                <p class="text-sm text-[var(--color-danger)] mt-1">{{ field.errors.0 }}</p>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="pt-4 border-t border-[var(--color-border)] flex justify-end gap-3 mt-6">
+            <a href="{% url 'dashboard' %}" class="bg-[var(--color-surface-hover)] text-[var(--color-content)] px-4 py-2 rounded font-semibold border border-[var(--color-border)] hover:bg-[var(--color-border)] transition-colors">İptal</a>
+            <button type="submit" class="bg-[var(--color-success)] text-white px-6 py-2 rounded font-bold hover:opacity-90 transition-opacity">Kaydet</button>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const periodSelect = document.getElementById('id_billing_period');
+        const monthSelect = document.getElementById('id_billing_month');
+        const monthWrapper = document.getElementById('month_wrapper');
+        
+        if (periodSelect && monthWrapper) {
+            function toggleMonthField() {
+                if (periodSelect.value === 'yearly') {
+                    monthWrapper.style.display = 'block';
+                } else {
+                    monthWrapper.style.display = 'none';
+                    if(monthSelect) monthSelect.value = '';
+                }
+            }
+            
+            periodSelect.addEventListener('change', toggleMonthField);
+            toggleMonthField(); // initial state check
+        }
+    });
+</script>
+{% endblock %}

@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+@theme {
+  --color-background: var(--bg-color);
+  --color-surface: var(--surface-color);
+  --color-surface-hover: var(--surface-hover-color);
+  --color-content: var(--text-primary);
+  --color-content-secondary: var(--text-secondary);
+  --color-content-muted: var(--text-muted);
+  
+  --color-primary: var(--accent-color);
+  --color-success: var(--success-color);
+  --color-warning: var(--warning-color);
+  --color-danger: var(--danger-color);
+  --color-info: var(--info-color);
+  
+  --color-income: var(--income-color);
+  --color-expense: var(--expense-color);
+  --color-border: var(--border-color);
+}
+
+@layer base {
+  :root {
+    /* Açık Tema (Light Mode) - Varsayılan */
+    --bg-color: #FFFFFF;
+    --surface-color: #F3F4F6;
+    --surface-hover-color: #E5E7EB;
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
+    --text-muted: #9CA3AF;
+    
+    --accent-color: #2563EB;
+    --success-color: #059669;
+    --warning-color: #D97706;
+    --danger-color: #DC2626;
+    --info-color: #7C3AED;
+    
+    --income-color: #059669;
+    --expense-color: #DC2626;
+    --border-color: #D1D5DB;
+  }
+  
+  .dark {
+    /* Koyu Tema (Dark Mode) */
+    --bg-color: #0F1419;
+    --surface-color: #1A1F2E;
+    --surface-hover-color: #252D3D;
+    --text-primary: #E8EAED;
+    --text-secondary: #9CA3AF;
+    --text-muted: #6B7280;
+    
+    --accent-color: #3B82F6;
+    --success-color: #10B981;
+    --warning-color: #F59E0B;
+    --danger-color: #EF4444;
+    --info-color: #8B5CF6;
+    
+    --income-color: #34D399;
+    --expense-color: #F87171;
+    --border-color: #374151;
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-primary);
+  }
+}

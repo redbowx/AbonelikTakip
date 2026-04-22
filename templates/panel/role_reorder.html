@@ -1,0 +1,105 @@
+{% extends 'base.html' %}
+
+{% block title %}Rol Hiyerarşisi - Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto">
+    <div class="flex justify-between items-center mb-8">
+        <div>
+            <h1 class="text-3xl font-black tracking-tighter">ROL HİYERARŞİSİ</h1>
+            <p class="text-content-secondary text-sm mt-1">Rolleri sürükleyerek yetki sırasını belirleyin. En üstteki rol en yetkilidir.</p>
+        </div>
+        <a href="{% url 'panel_role_list' %}" class="bg-surface border border-custom px-4 py-2 rounded-xl font-bold text-xs hover:bg-surface-hover transition-all">GERİ DÖN</a>
+    </div>
+
+    <div class="bg-surface border border-custom rounded-[2rem] overflow-hidden shadow-xl">
+        <div id="role-list" class="divide-y divide-custom">
+            {% for role in roles %}
+            <div class="role-item p-6 flex items-center gap-6 hover:bg-black/5 transition-colors cursor-move" data-id="{{ role.id }}">
+                <div class="flex-shrink-0 text-content-muted">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8h16M4 16h16"></path></svg>
+                </div>
+                <div class="flex-1">
+                    <div class="flex items-center gap-3">
+                        <span class="text-lg font-black">{{ role.name }}</span>
+                        {% if role.hierarchy %}
+                        <span class="bg-primary/10 text-primary text-[10px] font-black px-2 py-0.5 rounded-full uppercase">SIRA: {{ role.hierarchy.rank }}</span>
+                        {% endif %}
+                    </div>
+                    <p class="text-xs text-content-muted mt-1">{{ role.permissions.count }} yetki tanımlı</p>
+                </div>
+                <div class="flex-shrink-0">
+                    <div class="w-10 h-10 rounded-full bg-surface-hover border border-custom flex items-center justify-center font-black text-sm">
+                        {{ forloop.counter }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    {% if perms.panel.manage_hierarchy or user.is_superuser %}
+    <div class="mt-8 flex justify-end">
+        <button id="save-order" class="bg-primary text-white px-10 py-4 rounded-2xl font-black hover:scale-105 transition-all shadow-lg shadow-primary/20">
+            SIRALAMAYI KAYDET
+        </button>
+    </div>
+    {% endif %}
+</div>
+
+<!-- SortableJS CDN -->
+<script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/Sortable.min.js"></script>
+
+<script>
+    const el = document.getElementById('role-list');
+    const isEditable = {% if perms.panel.manage_hierarchy or user.is_superuser %}true{% else %}false{% endif %};
+    
+    if (isEditable) {
+        const sortable = new Sortable(el, {
+            animation: 150,
+            ghostClass: 'bg-primary/5',
+        });
+
+        document.getElementById('save-order').addEventListener('click', async function() {
+            const btn = this;
+            const originalText = btn.innerText;
+            btn.disabled = true;
+            btn.innerText = 'KAYDEDİLİYOR...';
+
+            const order = Array.from(document.querySelectorAll('.role-item')).map(item => item.dataset.id);
+
+            try {
+                const response = await fetch('{% url "panel_role_reorder" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': '{{ csrf_token }}'
+                    },
+                    body: JSON.stringify({ order: order })
+                });
+
+                if (response.ok) {
+                    btn.classList.replace('bg-primary', 'bg-success');
+                    btn.innerText = 'BAŞARIYLA KAYDEDİLDİ!';
+                    setTimeout(() => { location.reload(); }, 1000);
+                } else {
+                    const data = await response.json();
+                    alert(data.message || 'Bir hata oluştu.');
+                    btn.disabled = false;
+                    btn.innerText = originalText;
+                }
+            } catch (e) {
+                console.error(e);
+                alert('Bağlantı hatası.');
+                btn.disabled = false;
+                btn.innerText = originalText;
+            }
+        });
+    } else {
+        // Düzenleme yetkisi yoksa sürükleme simgelerini gizle veya etkisiz yap
+        document.querySelectorAll('.role-item').forEach(item => {
+            item.style.cursor = 'default';
+        });
+    }
+</script>
+{% endblock %}

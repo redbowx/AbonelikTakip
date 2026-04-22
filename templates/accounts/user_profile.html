@@ -1,0 +1,104 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ target_user.username }} Profili - Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <!-- Profil Üst Bölüm -->
+    <div class="bg-surface border border-custom rounded-[2.5rem] p-8 md:p-12 mb-8 shadow-xl relative overflow-hidden">
+        <div class="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full -mr-32 -mt-32 blur-3xl"></div>
+        
+        <div class="flex flex-col md:flex-row items-center gap-8 relative z-10">
+            <div class="w-32 h-32 rounded-[2.5rem] bg-gradient-to-br from-primary to-info text-white flex items-center justify-center text-5xl font-black shadow-2xl shadow-primary/20">
+                {{ target_user.username|first|upper }}
+            </div>
+            <div class="text-center md:text-left flex-grow">
+                <h1 class="text-4xl font-black tracking-tighter mb-2">{{ target_user.username }}</h1>
+                <p class="text-content-secondary font-medium mb-6">
+                    {% if perms.accounts.view_user_email %}
+                        {{ target_user.email|default:"E-posta belirtilmemiş" }}
+                    {% else %}
+                        {% if is_friend %}Arkadaşsınız{% else %}Üye{% endif %}
+                    {% endif %}
+                </p>
+                
+                <div class="flex flex-wrap justify-center md:justify-start gap-4 mb-8">
+                    {% if target_user.profile.show_friend_count %}
+                    <div class="px-6 py-3 bg-black/20 border border-custom rounded-2xl">
+                        <p class="text-[10px] font-black text-content-secondary uppercase tracking-widest mb-1">ARKADAŞLAR</p>
+                        <p class="text-xl font-black text-primary">{{ target_friends_count }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if target_user.profile.show_membership_date %}
+                    <div class="px-6 py-3 bg-black/20 border border-custom rounded-2xl">
+                        <p class="text-[10px] font-black text-content-secondary uppercase tracking-widest mb-1">ÜYELİK TARİHİ</p>
+                        <p class="text-xl font-black">{{ target_user.date_joined|date:"d M Y" }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <div class="flex flex-wrap justify-center md:justify-start gap-4">
+                    {% if is_friend %}
+                        <a href="{% url 'remove_friend' target_user.id %}" onclick="return confirm('Arkadaşlıktan çıkarmak istediğine emin misin?')" class="px-8 py-3 bg-danger/10 text-danger border border-danger/20 rounded-2xl font-black text-sm hover:bg-danger hover:text-white transition-all">
+                            ARKADAŞLIKTAN ÇIKAR
+                        </a>
+                    {% elif friendship and friendship.status == 'PENDING' %}
+                        {% if friendship.sender == request.user %}
+                            <span class="px-8 py-3 bg-amber-500/10 text-amber-500 border border-amber-500/20 rounded-2xl font-black text-sm uppercase tracking-widest animate-pulse">
+                                İSTEK BEKLEMEDE
+                            </span>
+                        {% else %}
+                            <a href="{% url 'accept_friend_request' target_user.id %}" class="px-8 py-3 bg-primary text-white rounded-2xl font-black text-sm hover:scale-105 transition-all shadow-lg shadow-primary/20">
+                                İSTEĞİ ONAYLA
+                            </a>
+                        {% endif %}
+                    {% else %}
+                        <a href="{% url 'send_friend_request' target_user.id %}" class="px-8 py-3 bg-primary text-white rounded-2xl font-black text-sm hover:scale-105 transition-all shadow-lg shadow-primary/20">
+                            ARKADAŞ EKLE
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Abonelikler Bölümü -->
+    <div class="bg-surface border border-custom rounded-[2.5rem] p-8 md:p-12 shadow-xl">
+        <h2 class="text-2xl font-black tracking-tighter mb-10 flex items-center gap-3">
+            <div class="w-2 h-8 bg-primary rounded-full"></div>
+            Abonelik Listesi
+        </h2>
+
+        {% if show_subscriptions %}
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                {% for sub in subscriptions %}
+                <div class="p-6 bg-black/20 border border-custom rounded-[2rem] flex items-center gap-4">
+                    <div class="w-12 h-12 bg-white rounded-xl flex items-center justify-center p-2 shadow-sm border border-custom overflow-hidden">
+                        {% if sub.logo %}<img src="{{ sub.logo }}" class="w-full h-full object-contain">
+                        {% else %}<span class="text-xl font-black text-primary">{{ sub.platform_name|first|upper }}</span>{% endif %}
+                    </div>
+                    <div>
+                        <h4 class="font-black text-sm">{{ sub.platform_name }}</h4>
+                        <p class="text-[10px] font-bold text-content-secondary uppercase tracking-widest mt-0.5">{{ sub.package_name|default:"Standart" }}</p>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="col-span-full py-10 text-center italic text-content-muted">Bu kullanıcının henüz bir aboneliği yok.</div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="py-20 text-center bg-black/10 rounded-[2rem] border-2 border-dashed border-custom">
+                <div class="w-16 h-16 bg-custom/20 rounded-full flex items-center justify-center mx-auto mb-6 text-content-muted">
+                    <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                </div>
+                {% if not is_friend %}
+                    <p class="font-black text-content-secondary uppercase tracking-tighter">Abonelikleri görmek için arkadaş olmalısınız.</p>
+                {% else %}
+                    <p class="font-black text-content-secondary uppercase tracking-tighter">Bu kullanıcı abonelik listesini gizli tutuyor.</p>
+                {% endif %}
+            </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Yönetici Paneli{% endblock %}
+
+{% block content %}
+<div class="mb-6 flex justify-between items-center">
+    <div>
+        <h1 class="text-3xl font-bold text-[var(--color-content)]">Yönetici Paneli</h1>
+        <p class="text-[var(--color-content-secondary)] mt-2">Sistem ayarlarını ve kullanıcıları yönetin.</p>
+    </div>
+</div>
+
+<!-- Ana Yönetim Kartları (Simetrik 5 Kart) -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+    <a href="{% url 'panel_user_list' %}" class="block bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-all border border-[var(--color-border)] rounded-lg p-6 shadow-sm hover:border-[var(--color-primary)]">
+        <h3 class="text-sm font-bold text-[var(--color-content-secondary)] uppercase tracking-wider">Kullanıcılar</h3>
+        <p class="text-3xl font-bold text-[var(--color-primary)] mt-2">{{ users_count }}</p>
+        <p class="text-xs text-[var(--color-content-muted)] mt-1">Toplam Kayıtlı</p>
+    </a>
+    
+    <a href="{% url 'panel_role_list' %}" class="block bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-all border border-[var(--color-border)] rounded-lg p-6 shadow-sm hover:border-[var(--color-info)]">
+        <h3 class="text-sm font-bold text-[var(--color-content-secondary)] uppercase tracking-wider">Roller</h3>
+        <p class="text-3xl font-bold text-[var(--color-info)] mt-2">{{ roles_count }}</p>
+        <p class="text-xs text-[var(--color-content-muted)] mt-1">Tanımlı Yetki Grubu</p>
+    </a>
+
+    <a href="{% url 'panel_has_list' %}" class="block bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-all border border-[var(--color-border)] rounded-lg p-6 shadow-sm hover:border-[var(--color-success)]">
+        <h3 class="text-sm font-bold text-[var(--color-content-secondary)] uppercase tracking-wider">HAS Platformları</h3>
+        <p class="text-3xl font-bold text-[var(--color-success)] mt-2">{{ has_count }}</p>
+        <p class="text-xs text-[var(--color-content-muted)] mt-1">Hazır Abonelik</p>
+    </a>
+
+    <a href="{% url 'panel_currency_list' %}" class="block bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-all border border-[var(--color-border)] rounded-lg p-6 shadow-sm hover:border-[var(--color-warning)]">
+        <h3 class="text-sm font-bold text-[var(--color-content-secondary)] uppercase tracking-wider">Para Birimleri</h3>
+        <p class="text-3xl font-bold text-[var(--color-warning)] mt-2">{{ currencies_count }}</p>
+        <p class="text-xs text-[var(--color-content-muted)] mt-1">Aktif Kurlar</p>
+    </a>
+
+    <a href="{% url 'panel_settings' %}" class="block bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-all border border-[var(--color-border)] rounded-lg p-6 shadow-sm hover:border-[var(--color-primary)]">
+        <h3 class="text-sm font-bold text-[var(--color-content-secondary)] uppercase tracking-wider">Sistem Ayarları</h3>
+        <div class="mt-2 text-primary">
+            <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+        </div>
+        <p class="text-xs text-[var(--color-content-muted)] mt-1">Genel Yapılandırma</p>
+    </a>
+</div>
+
+<!-- İkincil İşlemler -->
+<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+    <a href="{% url 'panel_announcement_list' %}" class="flex items-center gap-4 bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-colors border border-[var(--color-border)] rounded-lg p-4 shadow-sm group">
+        <div class="p-3 rounded-lg bg-[var(--color-info)]/10 text-[var(--color-info)] group-hover:bg-[var(--color-info)] group-hover:text-white transition-all">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+        </div>
+        <div>
+            <h4 class="font-bold text-[var(--color-content)]">Duyuru Yönetimi</h4>
+            <p class="text-xs text-[var(--color-content-secondary)]">Kullanıcı bildirimleri.</p>
+        </div>
+    </a>
+
+    <a href="{% url 'panel_system_log_list' %}" class="flex items-center gap-4 bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-colors border border-[var(--color-border)] rounded-lg p-4 shadow-sm group">
+        <div class="p-3 rounded-lg bg-[var(--color-danger)]/10 text-[var(--color-danger)] group-hover:bg-[var(--color-danger)] group-hover:text-white transition-all">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+        </div>
+        <div>
+            <h4 class="font-bold text-[var(--color-content)]">Sistem Günlükleri</h4>
+            <p class="text-xs text-[var(--color-content-secondary)]">Kritik olaylar.</p>
+        </div>
+    </a>
+
+    <a href="{% url 'panel_role_reorder' %}" class="flex items-center gap-4 bg-[var(--color-surface)] hover:bg-[var(--color-surface-hover)] transition-colors border border-[var(--color-border)] rounded-lg p-4 shadow-sm group">
+        <div class="p-3 rounded-lg bg-[var(--color-info)]/10 text-[var(--color-info)] group-hover:bg-[var(--color-info)] group-hover:text-white transition-all">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+        </div>
+        <div>
+            <h4 class="font-bold text-[var(--color-content)]">Rol Hiyerarşisi</h4>
+            <p class="text-xs text-[var(--color-content-secondary)]">Sıralama & Yetki Düzeni.</p>
+        </div>
+    </a>
+</div>
+{% endblock %}

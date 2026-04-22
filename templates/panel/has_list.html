@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Hazır Abonelik Sistemi (HAS){% endblock %}
+
+{% block content %}
+<div class="mb-6 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+        <a href="{% url 'panel_dashboard' %}" class="text-[var(--color-content-secondary)] hover:text-[var(--color-primary)] transition-colors">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+        </a>
+        <h1 class="text-2xl font-bold text-[var(--color-content)]">Hazır Platformlar (HAS)</h1>
+    </div>
+    <div class="flex gap-3">
+        <a href="{% url 'panel_has_scrape_all' %}" class="bg-[var(--color-info)] text-white px-4 py-2 rounded-md font-semibold text-sm hover:opacity-90 flex items-center gap-2 transition-opacity">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            Fiyatları Şimdi Güncelle
+        </a>
+        <a href="{% url 'panel_has_create_platform' %}" class="bg-[var(--color-primary)] text-white px-4 py-2 rounded-md font-semibold text-sm hover:opacity-90 flex items-center gap-2 transition-opacity">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            Platform Ekle
+        </a>
+    </div>
+</div>
+
+<div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+    {% for p in platforms %}
+    <div class="group relative bg-[var(--color-surface)] border border-[var(--color-border)] rounded-xl p-6 flex flex-col items-center justify-center text-center shadow-sm hover:shadow-md hover:border-[var(--color-primary)] transition-all duration-300 hover:-translate-y-1">
+        
+        <!-- Tüm Kartın Tıklanabilir Alanı -->
+        <a href="{% url 'panel_has_packages' p.pk %}" class="absolute inset-0 z-0 rounded-xl"></a>
+        
+        <!-- Platform Silme Butonu (Sağ Üstte Küçük) -->
+        <a href="{% url 'panel_has_delete_platform' p.pk %}" class="absolute top-2 right-2 z-10 opacity-0 group-hover:opacity-100 text-[var(--color-danger)] hover:bg-red-100 dark:hover:bg-red-900/30 p-1.5 rounded-md transition-all duration-200" title="Platformu Sil">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+        </a>
+
+        {% if p.logo %}
+        <img src="{{ p.logo }}" alt="{{ p.name }} logo" class="w-16 h-16 mb-4 rounded-xl shadow-sm group-hover:scale-110 transition-transform duration-300 object-contain bg-white relative z-0 pointer-events-none">
+        {% else %}
+        <div class="w-16 h-16 mb-4 rounded-xl shadow-sm group-hover:scale-110 transition-transform duration-300 bg-[var(--color-primary)] text-white flex items-center justify-center font-bold text-2xl relative z-0 pointer-events-none">
+            {{ p.name|make_list|first|upper }}
+        </div>
+        {% endif %}
+        
+        <h3 class="font-bold text-[var(--color-content)] text-lg mb-1 relative z-0 pointer-events-none">{{ p.name }}</h3>
+        <span class="text-xs font-semibold text-[var(--color-content-secondary)] bg-[var(--color-surface-hover)] px-2 py-1 rounded-full relative z-0 pointer-events-none">
+            {{ p.packages.count }} Paket
+        </span>
+    </div>
+    {% empty %}
+    <div class="col-span-full py-12 text-center text-[var(--color-content-muted)] border border-dashed border-[var(--color-border)] rounded-lg">
+        <svg class="w-12 h-12 mx-auto mb-3 text-[var(--color-border)]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"></path></svg>
+        Henüz tanımlı platform bulunmuyor.
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Ayarlarım - Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+    <div class="bg-surface border border-custom rounded-[3rem] p-8 md:p-12 shadow-2xl relative overflow-hidden">
+        <div class="flex items-center gap-4 mb-10">
+            <a href="{% url 'profile' %}" class="p-3 rounded-2xl bg-black/20 text-content-secondary hover:text-primary transition-colors">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+            </a>
+            <h1 class="text-3xl font-black tracking-tighter uppercase">AYARLARIM</h1>
+        </div>
+
+        <form method="post" enctype="multipart/form-data" class="space-y-8">
+            {% csrf_token %}
+            
+            {% for field in form %}
+            <div class="space-y-3">
+                <label for="{{ field.id_for_label }}" class="block text-xs font-black text-content-secondary uppercase tracking-widest ml-1">
+                    {{ field.label }}
+                </label>
+                <div class="relative group">
+                    {% if field.field.widget.input_type == "checkbox" %}
+                        <label class="flex items-center gap-4 p-5 bg-black/20 border border-custom rounded-2xl cursor-pointer hover:border-primary/50 transition-all">
+                            <input type="checkbox" name="{{ field.name }}" id="{{ field.id_for_label }}" {% if field.value %}checked{% endif %} class="w-6 h-6 rounded-lg border-custom text-primary focus:ring-primary bg-background">
+                            <span class="text-sm font-bold">{{ field.help_text|default:field.label }}</span>
+                        </label>
+                    {% else %}
+                        {{ field }}
+                    {% endif %}
+                </div>
+                {% if field.errors %}
+                    {% for error in field.errors %}
+                        <p class="text-xs font-bold text-danger mt-1 ml-1">{{ error }}</p>
+                    {% endfor %}
+                {% endif %}
+            </div>
+            {% endfor %}
+
+            <div class="pt-6 border-t border-custom flex flex-col gap-4">
+                <button type="submit" class="w-full py-5 bg-primary text-white rounded-[2rem] font-black text-sm uppercase tracking-[0.2em] hover:scale-[1.02] transition-all shadow-xl shadow-primary/20">
+                    DEĞİŞİKLİKLERİ KAYDET
+                </button>
+                <a href="{% url 'profile' %}" class="w-full py-5 bg-surface-hover text-content-secondary rounded-[2rem] font-black text-sm uppercase tracking-[0.2em] text-center border border-custom hover:bg-custom transition-all">
+                    İPTAL
+                </a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    input[type="text"], input[type="number"], select {
+        width: 100%;
+        background-color: rgba(0, 0, 0, 0.2);
+        border: 1px solid var(--color-border);
+        border-radius: 1.25rem;
+        padding: 1rem 1.5rem;
+        font-weight: 700;
+        font-size: 0.875rem;
+        color: var(--color-content);
+        transition: all 0.3s;
+    }
+    input:focus, select:focus {
+        outline: none;
+        border-color: var(--color-primary);
+        box-shadow: 0 0 0 4px rgba(59, 130, 246, 0.1);
+    }
+</style>
+{% endblock %}

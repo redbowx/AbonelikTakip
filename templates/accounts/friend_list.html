@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_other_user %}{{ target_user.username }} Arkadaşları{% else %}Arkadaşlarım{% endif %} - Abonelik Takip{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="flex items-center justify-between mb-10">
+        <div class="flex items-center gap-4">
+            <div class="bg-primary text-white p-3 rounded-2xl shadow-lg shadow-primary/20">
+                <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            </div>
+            <h1 class="text-3xl font-black tracking-tighter uppercase">{% if is_other_user %}{{ target_user.username }} ARKADAŞLARI{% else %}ARKADAŞLARIM{% endif %}</h1>
+        </div>
+        <span class="px-6 py-2 bg-primary/10 text-primary rounded-xl font-black text-xs uppercase tracking-widest border border-primary/20">
+            {{ friends|length }} ARKADAŞ
+        </span>
+    </div>
+
+    {% if friends %}
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            {% for friend in friends %}
+            <div class="bg-surface border border-custom rounded-[2.5rem] p-6 hover:border-primary/50 transition-all group shadow-xl hover:shadow-primary/5">
+                <div class="flex items-center gap-5">
+                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-primary to-info text-white flex items-center justify-center text-2xl font-black shadow-lg group-hover:scale-110 transition-transform">
+                        {{ friend.username|first|upper }}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <h3 class="text-xl font-black tracking-tight truncate">{{ friend.username }}</h3>
+                        <p class="text-xs font-bold text-content-secondary uppercase tracking-widest mt-0.5">
+                            {{ friend.date_joined|date:"F Y" }}'den beri üye
+                        </p>
+                    </div>
+                    <a href="{% url 'user_profile' friend.username %}" class="p-3 rounded-xl bg-black/20 text-content-secondary hover:text-primary hover:bg-primary/10 transition-all" title="Profili Gör">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"></path></svg>
+                    </a>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="py-32 text-center bg-surface border-2 border-dashed border-custom rounded-[3rem]">
+            <div class="w-24 h-24 bg-custom/20 rounded-full flex items-center justify-center mx-auto mb-8 text-content-muted">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+            </div>
+            <p class="text-xl font-black text-content-secondary uppercase tracking-tighter">Henüz arkadaşın yok</p>
+            <p class="text-sm font-bold text-content-muted mt-2 mb-8">Yeni arkadaşlar bulmak için aramayı kullanabilirsin.</p>
+            <a href="{% url 'user_search' %}" class="inline-block px-10 py-4 bg-primary text-white rounded-2xl font-black text-xs uppercase tracking-widest hover:scale-105 transition-all shadow-xl shadow-primary/20">
+                KULLANICI ARA
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block title %}Rol Yetkileri{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+    <div class="bg-surface border border-custom rounded-[3rem] p-8 md:p-12 shadow-2xl relative overflow-hidden">
+        <div class="flex flex-col md:flex-row items-center justify-between gap-6 mb-12 relative z-10">
+            <div class="flex items-center gap-5">
+                <a href="{% url 'panel_role_list' %}" class="p-4 rounded-2xl bg-black/20 text-content-secondary hover:text-primary transition-all group">
+                    <svg class="w-6 h-6 group-hover:-translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                </a>
+                <div>
+                    <h2 class="text-3xl font-black text-content tracking-tighter uppercase">YETKİ YÖNETİMİ</h2>
+                    <p class="text-sm font-bold text-primary tracking-widest mt-1">{{ role.name|upper }} ROLÜ</p>
+                </div>
+            </div>
+            <button type="button" onclick="selectAll()" id="select-all-btn" class="px-8 py-4 bg-primary/10 text-primary border border-primary/20 rounded-2xl font-black text-xs uppercase tracking-widest hover:bg-primary hover:text-white transition-all shadow-lg shadow-primary/5">
+                TÜMÜNE İZİN VER
+            </button>
+        </div>
+        
+        <form method="post" id="permissions-form" class="space-y-12 relative z-10">
+            {% csrf_token %}
+            
+            {% regroup all_perms by group as group_list %}
+            
+            {% for group in group_list %}
+            <div class="space-y-6">
+                <div class="flex items-center gap-4">
+                    <div class="h-px flex-1 bg-gradient-to-r from-transparent to-custom"></div>
+                    <h3 class="text-xs font-black text-content-muted uppercase tracking-[0.3em]">{{ group.grouper }}</h3>
+                    <div class="h-px flex-1 bg-gradient-to-l from-transparent to-custom"></div>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% for perm in group.list %}
+                    <label class="group relative flex flex-col p-5 bg-black/20 border border-custom rounded-[2rem] hover:border-primary/50 hover:bg-black/40 transition-all cursor-pointer overflow-hidden">
+                        <div class="flex items-start gap-4">
+                            <div class="mt-1 relative flex items-center justify-center">
+                                <input type="checkbox" name="permissions" value="{{ perm.id }}" class="perm-checkbox peer appearance-none w-6 h-6 rounded-lg border-2 border-custom checked:border-primary checked:bg-primary transition-all cursor-pointer">
+                                <svg class="absolute w-4 h-4 text-white opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="4"><path d="M5 13l4 4L19 7"></path></svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <p class="text-sm font-black text-content group-hover:text-primary transition-colors truncate">{{ perm.name }}</p>
+                                <p class="text-[10px] text-content-secondary font-medium leading-relaxed mt-1 line-clamp-2 opacity-70">{{ perm.desc }}</p>
+                            </div>
+                        </div>
+                        
+                        <!-- Seçiliyse arka planı parlat -->
+                        <div class="absolute inset-0 bg-primary/5 opacity-0 peer-checked:opacity-100 transition-opacity pointer-events-none"></div>
+                        
+                        <script>
+                            // Django template tag'leri içinde ID kontrolü yapmak zor olduğu için 
+                            // JS ile başlangıç durumunu ayarlayalım
+                            if ({{ role_perms|safe }}.includes({{ perm.id }})) {
+                                document.querySelector('input[value="{{ perm.id }}"]').checked = true;
+                            }
+                        </script>
+                    </label>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endfor %}
+            
+            <div class="pt-12 border-t border-custom flex flex-col md:flex-row items-center justify-end gap-4 sticky bottom-0 bg-surface/80 backdrop-blur-xl py-8 -mx-8 px-8 z-50">
+                <a href="{% url 'panel_role_list' %}" class="w-full md:w-auto px-10 py-4 bg-surface-hover text-content-secondary rounded-2xl font-black text-xs uppercase tracking-widest text-center border border-custom hover:bg-custom transition-all">
+                    İPTAL
+                </a>
+                <button type="submit" class="w-full md:w-auto px-16 py-5 bg-success text-white rounded-[2rem] font-black text-sm uppercase tracking-[0.2em] hover:scale-[1.02] transition-all shadow-2xl shadow-success/20">
+                    DEĞİŞİKLİKLERİ KAYDET
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+    function selectAll() {
+        const checkboxes = document.querySelectorAll('.perm-checkbox');
+        const btn = document.getElementById('select-all-btn');
+        const allChecked = Array.from(checkboxes).every(cb => cb.checked);
+        
+        checkboxes.forEach(cb => cb.checked = !allChecked);
+        
+        if (allChecked) {
+            btn.textContent = 'TÜMÜNE İZİN VER';
+            btn.classList.remove('bg-primary', 'text-white');
+            btn.classList.add('bg-primary/10', 'text-primary');
+        } else {
+            btn.textContent = 'SEÇİMLERİ KALDIR';
+            btn.classList.remove('bg-primary/10', 'text-primary');
+            btn.classList.add('bg-primary', 'text-white');
+        }
+    }
+
+    // İlk yüklemede buton metnini kontrol et
+    document.addEventListener('DOMContentLoaded', () => {
+        const checkboxes = document.querySelectorAll('.perm-checkbox');
+        const btn = document.getElementById('select-all-btn');
+        if (checkboxes.length > 0 && Array.from(checkboxes).every(cb => cb.checked)) {
+            btn.textContent = 'SEÇİMLERİ KALDIR';
+            btn.classList.remove('bg-primary/10', 'text-primary');
+            btn.classList.add('bg-primary', 'text-white');
+        }
+    });
+</script>
+{% endblock %}
